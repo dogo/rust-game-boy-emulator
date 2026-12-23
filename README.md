@@ -71,8 +71,11 @@ process events.
 
 ## Saves
 
-Battery-backed cartridge RAM (and the MBC3 clock) is loaded from and saved to a
-`.sav` file next to the ROM. Saving writes a temporary file in the same directory
+Graphical and trace modes load battery-backed cartridge RAM and the MBC3 clock
+from a `.sav` file next to the ROM and save them on exit. Graphical mode also
+checks for RAM changes and explicit clock adjustments every 60 frames. Normal
+clock progression alone does not trigger a write after the first snapshot.
+Saving writes a temporary file in the same directory
 and replaces the old save only after the write succeeds; it is not fsynced, so it
 is not guaranteed across power loss. An invalid save makes the emulator exit with
 an error and leaves the file untouched.

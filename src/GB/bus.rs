@@ -218,17 +218,18 @@ impl MemoryBus {
             .map_or(Ok(()), |data| write_save(path, &data))
     }
 
-    /// Como `save_cart_ram`, mas só grava se a RAM mudou desde a cópia em `last`. O relógio do
-    /// MBC3 fica fora da comparação: ele muda todo segundo e se recupera pelo horário salvo.
+    /// Grava mudanças de RAM e ajustes explícitos do RTC. O avanço natural do
+    /// relógio é recuperado pelo horário salvo.
     pub fn save_cart_ram_if_changed(
-        &self,
+        &mut self,
         path: &str,
         last: &mut Option<Vec<u8>>,
     ) -> Result<(), String> {
         let ram = self.mbc.ram();
-        if last.as_deref() != Some(ram) {
+        if last.as_deref() != Some(ram) || self.mbc.rtc_dirty() {
             self.save_cart_ram(path)?;
             *last = Some(ram.to_vec());
+            self.mbc.clear_rtc_dirty();
         }
         Ok(())
     }

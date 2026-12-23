@@ -12,6 +12,7 @@ pub struct MBC3 {
     // RTC regs: [sec, min, hour, day_low, day_high]
     // day_high: bit0 = day bit8, bit6 = HALT, bit7 = carry
     rtc: [u8; 5],
+    rtc_dirty: bool,
     rtc_latch: [u8; 5],
     rtc_latch_state: u8,
 
@@ -29,6 +30,7 @@ impl MBC3 {
             rom_bank: 1,
             ram_bank: 0,
             rtc: [0; 5],
+            rtc_dirty: false,
             rtc_latch: [0; 5],
             rtc_latch_state: 0,
             rtc_last_update: now,
@@ -180,6 +182,7 @@ impl MBC for MBC3 {
             // RTC registers
             0x08..=0x0C => {
                 let reg = (self.ram_bank - 0x08) as usize;
+                let previous = self.rtc[reg];
                 match reg {
                     // shortcut: valores inválidos usam módulo 60/24; ajustar se testes em hardware indicarem outra regra.
                     0 | 1 => self.rtc[reg] = value % 60,
@@ -209,9 +212,18 @@ impl MBC for MBC3 {
                     }
                     _ => {}
                 }
+                self.rtc_dirty |= self.rtc[reg] != previous;
             }
             _ => {}
         }
+    }
+
+    fn rtc_dirty(&self) -> bool {
+        self.rtc_dirty
+    }
+
+    fn clear_rtc_dirty(&mut self) {
+        self.rtc_dirty = false;
     }
 
     fn save_ram(&self) -> Option<Vec<u8>> {
@@ -279,6 +291,7 @@ impl MBC for MBC3 {
         }
         self.rtc_last_update = now;
         self.rtc_latch.copy_from_slice(&self.rtc);
+        self.rtc_dirty = false;
         Ok(())
     }
 }
@@ -293,6 +306,7 @@ impl MBC3 {
             rom_bank: self.rom_bank,
             ram_bank: self.ram_bank,
             rtc: self.rtc,
+            rtc_dirty: self.rtc_dirty,
             rtc_latch: self.rtc_latch,
             rtc_latch_state: self.rtc_latch_state,
             rtc_last_update: self.rtc_last_update,

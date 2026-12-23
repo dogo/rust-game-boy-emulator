@@ -117,6 +117,13 @@ pub trait MBC: Send {
     /// RAM do cartucho, sem o relógio que alguns saves levam junto
     fn ram(&self) -> &[u8];
 
+    /// Mudanças feitas pelo jogo no relógio, fora da RAM do cartucho.
+    fn rtc_dirty(&self) -> bool {
+        false
+    }
+
+    fn clear_rtc_dirty(&mut self) {}
+
     /// Salva RAM para arquivo
     fn save_ram(&self) -> Option<Vec<u8>>;
 

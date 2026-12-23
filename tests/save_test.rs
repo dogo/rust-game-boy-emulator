@@ -227,7 +227,7 @@ fn periodic_save_writes_only_when_ram_changes() {
 }
 
 #[test]
-fn periodic_save_ignores_the_mbc3_clock() {
+fn periodic_save_ignores_elapsed_time_on_mbc3() {
     let dir = test_dir();
     let save = dir.join("game.sav");
     let path = save.to_str().unwrap();
@@ -240,6 +240,8 @@ fn periodic_save_ignores_the_mbc3_clock() {
     fs::remove_file(&save).unwrap();
     // O horário salvo muda a cada segundo; a RAM não
     std::thread::sleep(std::time::Duration::from_millis(1100));
+    bus.write(0x6000, 0);
+    bus.write(0x6000, 1); // leitura do relógio atualiza o RTC interno
     bus.save_cart_ram_if_changed(path, &mut last).unwrap();
     assert!(!save.exists(), "só o relógio mudou");
 
@@ -249,5 +251,38 @@ fn periodic_save_ignores_the_mbc3_clock() {
     assert_eq!(fs::read(&save).unwrap().len(), 0x2000 + 13, "RAM e relógio");
 
     fs::remove_file(save).unwrap();
+    fs::remove_dir(dir).unwrap();
+}
+
+#[test]
+fn periodic_save_persists_explicit_rtc_changes_and_retries_after_error() {
+    let dir = test_dir();
+    let save = dir.join("game.sav");
+    let path = save.to_str().unwrap();
+    for (kind, ram_size) in [(0x0F, 0), (0x10, 0x2000)] {
+        let mut rom = vec![0; 0x8000];
+        rom[0x147] = kind;
+        let mut bus = MemoryBus::new(Box::new(MBC3::new(rom, ram_size)));
+        let mut last = None;
+        bus.save_cart_ram_if_changed(path, &mut last).unwrap();
+        bus.write(0, 0x0A);
+        bus.write(0x4000, 0x0C);
+        bus.write(0xA000, 0x40); // HALT
+        assert!(
+            bus.save_cart_ram_if_changed(dir.to_str().unwrap(), &mut last)
+                .is_err()
+        );
+        bus.save_cart_ram_if_changed(path, &mut last).unwrap();
+        assert_eq!(fs::read(&save).unwrap()[ram_size + 4], 0x40);
+
+        bus.write(0x4000, 0x08);
+        bus.write(0xA000, 37);
+        bus.save_cart_ram_if_changed(path, &mut last).unwrap();
+        assert_eq!(fs::read(&save).unwrap()[ram_size], 37);
+        fs::remove_file(&save).unwrap();
+        bus.write(0xA000, 37);
+        bus.save_cart_ram_if_changed(path, &mut last).unwrap();
+        assert!(!save.exists(), "reescrever o mesmo valor não altera o RTC");
+    }
     fs::remove_dir(dir).unwrap();
 }
