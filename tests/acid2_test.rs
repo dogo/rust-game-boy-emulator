@@ -47,12 +47,13 @@ fn cgb_acid2_matches_hardware_reference() {
         cpu.bus.ppu.frame_ready = false;
     }
 
-    let diffs: Vec<usize> = reference
-        .chunks_exact(3)
+    let (pixels, _) = reference.as_chunks::<3>();
+    let diffs: Vec<usize> = pixels
+        .iter()
         .enumerate()
-        .filter_map(|(i, expected)| {
+        .filter_map(|(i, &expected)| {
             let actual = rgb555_to_rgb888(cpu.bus.ppu.cgb_framebuffer[i]);
-            (actual != [expected[0], expected[1], expected[2]]).then_some(i)
+            (actual != expected).then_some(i)
         })
         .collect();
     assert!(

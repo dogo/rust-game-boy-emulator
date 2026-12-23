@@ -16,7 +16,7 @@ fn test_mbc2_rom_banking_wraps_to_rom_size() {
     let mut rom = vec![0xFF; 64 * 1024];
     rom[0x0147] = 0x05; // MBC2
     rom[0] = 0x40;
-    rom[1 * 0x4000] = 0x41;
+    rom[0x4000] = 0x41;
 
     let mut mbc = MBC2::new(rom);
     mbc.write_register(0x2100, 0x00); // Bank 0 maps to bank 1
@@ -30,7 +30,7 @@ fn test_mbc2_rom_banking_wraps_to_rom_size() {
 fn test_mbc2_ignores_writes_to_upper_rom_area() {
     let mut rom = vec![0xFF; 64 * 1024];
     rom[0x0147] = 0x05; // MBC2
-    rom[1 * 0x4000] = 0x41;
+    rom[0x4000] = 0x41;
     rom[2 * 0x4000] = 0x42;
 
     let mut mbc = MBC2::new(rom);

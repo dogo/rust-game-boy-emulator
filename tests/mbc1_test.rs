@@ -5,7 +5,7 @@ fn test_mbc1_rom_banking() {
     // ROM de 128KB (4 bancos de 32KB)
     let mut rom = vec![0xFF; 128 * 1024];
     rom[0x0147] = 0x01; // MBC1
-    rom[1 * 0x4000] = 0x41;
+    rom[0x4000] = 0x41;
     rom[2 * 0x4000] = 0x42;
     let mut mbc = MBC1::new(rom, 0);
 
@@ -25,7 +25,7 @@ fn test_mbc1_rom_banking_wraps_to_rom_size() {
     let mut rom = vec![0xFF; 64 * 1024];
     rom[0x0147] = 0x01; // MBC1
     rom[0] = 0x40;
-    rom[1 * 0x4000] = 0x41;
+    rom[0x4000] = 0x41;
 
     let mut mbc = MBC1::new(rom, 0);
     mbc.write_register(0x2000, 0x00); // Bank 0 maps to bank 1

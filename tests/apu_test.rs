@@ -1343,10 +1343,8 @@ fn property_apu_power_off_register_clearing() {
         );
 
         // Salvar Wave RAM (deve ser preservada)
-        let mut wave_ram_before = [0u8; 16];
-        for i in 0..16 {
-            wave_ram_before[i] = apu.read_register(0xFF30 + i as u16);
-        }
+        let wave_ram_before: [u8; 16] =
+            std::array::from_fn(|i| apu.read_register(0xFF30 + i as u16));
 
         // === DESLIGAR APU (NR52 bit 7 = 0) ===
         apu.write_register(0xFF26, 0x00);
@@ -1478,12 +1476,12 @@ fn property_apu_power_off_register_clearing() {
         );
 
         // Wave RAM deve ser preservada
-        for i in 0..16 {
+        for (i, &expected) in wave_ram_before.iter().enumerate() {
             let wave_value = apu.read_register(0xFF30 + i as u16);
             assert_eq!(
-                wave_value, wave_ram_before[i],
+                wave_value, expected,
                 "Iteração {}: Wave RAM[{}] deve ser preservada: esperado 0x{:02X}, mas foi 0x{:02X}",
-                iteration, i, wave_ram_before[i], wave_value
+                iteration, i, expected, wave_value
             );
         }
 
@@ -1516,12 +1514,12 @@ fn property_apu_power_off_register_clearing() {
         );
 
         // Wave RAM deve ainda estar preservada
-        for i in 0..16 {
+        for (i, &expected) in wave_ram_before.iter().enumerate() {
             let wave_value = apu.read_register(0xFF30 + i as u16);
             assert_eq!(
-                wave_value, wave_ram_before[i],
+                wave_value, expected,
                 "Iteração {}: Wave RAM[{}] deve permanecer preservada após religar: esperado 0x{:02X}, mas foi 0x{:02X}",
-                iteration, i, wave_ram_before[i], wave_value
+                iteration, i, expected, wave_value
             );
         }
     }
