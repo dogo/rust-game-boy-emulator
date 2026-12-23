@@ -21,7 +21,7 @@ what was checked in real games is in [VALIDACAO.md](VALIDACAO.md).
 ## Building and running
 
 Requires a Rust toolchain (edition 2024; CI uses 1.99.1) and the SDL3 3.4 shared
-library and headers (`sdl3` crate 0.20). On Ubuntu 26.04+ that is `libsdl3-dev`,
+library and headers (`sdl3` crate 0.22). On Ubuntu 26.04+ that is `libsdl3-dev`,
 which is what CI installs (see `.github/workflows/ci.yml`).
 
 ```sh
@@ -103,7 +103,7 @@ an error and leaves the file untouched.
 
 | Suite | Command | Result |
 |-------|---------|--------|
-| Rust unit and integration tests | `cargo test` | 180 passed, 0 ignored |
+| Rust unit and integration tests | `cargo test` | 195 passed, 0 ignored |
 | Blargg | `./run_all_tests.sh blargg` | 52/52 |
 | Mooneye (`acceptance`, `emulator-only`, `misc`) | `./run_all_tests.sh mooneye` | 111/111 |
 
