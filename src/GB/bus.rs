@@ -157,13 +157,15 @@ impl MemoryBus {
     fn lcd_on(&self) -> bool {
         (self.ppu.lcdc & 0x80) != 0
     }
-    /// Carrega a boot ROM (256 bytes) e ativa mapeamento.
-    pub fn load_boot_rom(&mut self, data: Vec<u8>) {
+    /// Retorna true apenas se a boot ROM foi mapeada.
+    pub fn load_boot_rom(&mut self, data: Vec<u8>) -> bool {
         if data.len() == 0x100 {
             self.boot_rom = Some(data);
             self.boot_rom_enabled = true;
+            true
         } else {
             eprintln!("Boot ROM inválida: esperado 256 bytes");
+            false
         }
     }
 

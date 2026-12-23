@@ -36,8 +36,9 @@ cargo build --release
 | `--trace` | Prints every executed instruction |
 | `--model <model>` | Hardware to emulate: `dmg0`, `dmg`, `mgb`, `sgb`, `sgb2`, `cgb0`, `cgb`, `agb`. Default: `cgb` for CGB-only ROMs, `dmg` otherwise; CGB-only ROMs refuse non-CGB models. The ROM file name never selects the model |
 
-With the `dmg` model, a `dmg_boot.bin` (256 bytes) in the working directory is
-executed; otherwise the emulator starts in the post-boot state of the chosen model.
+The `dmg` model runs `dmg_boot.bin` from the working directory when it is exactly
+256 bytes long. A size mismatch produces a warning. Without a valid boot ROM,
+the emulator starts in the post-boot state of the chosen model.
 The selected hardware model applies in either case.
 To show an SGB game's colors and border, run with `--model sgb` (or `sgb2`).
 To use a CGB-compatible game's native colors, run with `--model cgb` (or `cgb0`/`agb`).

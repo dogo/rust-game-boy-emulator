@@ -82,8 +82,8 @@ fn main() {
     // Boot ROM ou estado pós-boot; o boot ROM do DMG deixaria os registradores errados nos outros modelos
     if model == GB::CPU::BootModel::DmgAbc
         && let Ok(boot_rom) = fs::read("dmg_boot.bin")
+        && cpu.bus.load_boot_rom(boot_rom)
     {
-        cpu.bus.load_boot_rom(boot_rom);
         cpu.registers.set_pc(0x0000);
     } else {
         cpu.init_post_boot();

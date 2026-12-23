@@ -133,6 +133,27 @@ fn dmg_boot_rom_runs_only_on_the_dmg_model() {
 }
 
 #[test]
+fn invalid_dmg_boot_size_falls_back_to_post_boot() {
+    let dir = std::env::temp_dir().join(format!("gb-emu-boot-size-{:016x}", gb_emu::random_u64()));
+    fs::create_dir(&dir).unwrap();
+    let mut rom = rom_passing_if_a(0x01);
+    // Começar em $0000 altera A antes de chegar à entrada do cartucho.
+    rom[..5].copy_from_slice(&[0x3E, 0x42, 0xC3, 0x00, 0x01]);
+    fs::write(dir.join("game.gb"), rom).unwrap();
+    for size in [0, 255, 257] {
+        fs::write(dir.join("dmg_boot.bin"), vec![0; size]).unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_gb_emu"))
+            .args(["--headless", "game.gb"])
+            .current_dir(&dir)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "boot ROM de {size} bytes");
+        assert!(String::from_utf8_lossy(&output.stderr).contains("256 bytes"));
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn cgb_only_rom_defaults_to_cgb_and_refuses_other_models() {
     let dir: PathBuf =
         std::env::temp_dir().join(format!("gb-emu-cgb-only-{:016x}", gb_emu::random_u64()));
