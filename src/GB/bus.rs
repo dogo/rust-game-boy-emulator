@@ -343,10 +343,11 @@ impl MemoryBus {
             return 0xFF;
         }
         // Boot ROM mapeada em 0x0000–0x00FF enquanto boot_rom_enabled
-        if address <= 0x00FF && self.boot_rom_enabled {
-            if let Some(ref rom) = self.boot_rom {
-                return rom[address as usize];
-            }
+        if address <= 0x00FF
+            && self.boot_rom_enabled
+            && let Some(ref rom) = self.boot_rom
+        {
+            return rom[address as usize];
         }
 
         match address {
@@ -922,10 +923,11 @@ impl MemoryBus {
         if self.hdma_active && previous_mode != 0 && self.ppu.mode == 0 && self.ppu.ly < 144 {
             self.transfer_hdma_block();
         }
-        if previous_ly == 143 && self.ppu.ly == 144 {
-            if let Some(sgb) = &mut self.sgb {
-                sgb.on_frame(&self.ppu.framebuffer);
-            }
+        if previous_ly == 143
+            && self.ppu.ly == 144
+            && let Some(sgb) = &mut self.sgb
+        {
+            sgb.on_frame(&self.ppu.framebuffer);
         }
     }
 
@@ -957,10 +959,8 @@ impl MemoryBus {
     pub fn cpu_read(&mut self, address: u16) -> u8 {
         // Leituras em todo o espaço de endereços da OAM, incluindo a janela
         // inutilizável $FEA0-$FEFF, ainda disparam o OAM bug no modo 2.
-        if Self::is_oam_range(address) {
-            if self.lcd_on() && self.ppu.mode == 2 {
-                self.ppu.trigger_oam_bug_read();
-            }
+        if Self::is_oam_range(address) && self.lcd_on() && self.ppu.mode == 2 {
+            self.ppu.trigger_oam_bug_read();
         }
         if (0xFF30..=0xFF3F).contains(&address) {
             self.tick(2);
@@ -986,10 +986,8 @@ impl MemoryBus {
     pub fn cpu_write(&mut self, address: u16, value: u8) {
         // Escritas em todo o espaço de endereços da OAM, incluindo a janela
         // inutilizável $FEA0-$FEFF, ainda disparam o OAM bug no modo 2.
-        if Self::is_oam_range(address) {
-            if self.lcd_on() && self.ppu.mode == 2 {
-                self.ppu.trigger_oam_bug_write();
-            }
+        if Self::is_oam_range(address) && self.lcd_on() && self.ppu.mode == 2 {
+            self.ppu.trigger_oam_bug_write();
         }
         if address == 0xFF1E {
             self.tick(2);

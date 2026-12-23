@@ -246,10 +246,10 @@ pub fn run(cpu: &mut CPU) -> TestResult {
         }
 
         // Verifica resultado na memória periodicamente
-        if instruction_count % MEMORY_CHECK_INTERVAL == 0 {
-            if let Some(result) = memory_result(cpu, &mut memory_output, &serial_output) {
-                return result;
-            }
+        if instruction_count.is_multiple_of(MEMORY_CHECK_INTERVAL)
+            && let Some(result) = memory_result(cpu, &mut memory_output, &serial_output)
+        {
+            return result;
         }
 
         // Drena buffer serial (bytes capturados no momento da transferência)
@@ -258,13 +258,11 @@ pub fn run(cpu: &mut CPU) -> TestResult {
         }
 
         // Verificação final mais intensiva quando se aproxima do limite
-        if instruction_count > MAX_INSTRUCTIONS - FINAL_CHECK_INTERVAL {
-            if instruction_count % 100 == 0 {
-                // Verifica a cada 100 instruções no final
-                if let Some(result) = memory_result(cpu, &mut memory_output, &serial_output) {
-                    return result;
-                }
-            }
+        if instruction_count > MAX_INSTRUCTIONS - FINAL_CHECK_INTERVAL
+            && instruction_count.is_multiple_of(100)
+            && let Some(result) = memory_result(cpu, &mut memory_output, &serial_output)
+        {
+            return result;
         }
 
         // Limite de segurança
@@ -296,11 +294,9 @@ pub fn run(cpu: &mut CPU) -> TestResult {
         }
     }
 
-    if let Some(status) = check_memory_status(cpu) {
-        if status == BLARGG_RUNNING {
-            memory_output.drain(cpu);
-            eprintln!("timeout-debug-text: Blargg memory status is still running");
-        }
+    if check_memory_status(cpu) == Some(BLARGG_RUNNING) {
+        memory_output.drain(cpu);
+        eprintln!("timeout-debug-text: Blargg memory status is still running");
     }
 
     TestResult::Timeout

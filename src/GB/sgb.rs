@@ -181,7 +181,8 @@ impl Sgb {
     }
 
     fn attribute_block(&mut self, packet: &[u8]) {
-        for block in packet[2..].chunks_exact(6).take(packet[1] as usize) {
+        let (blocks, _) = packet[2..].as_chunks::<6>();
+        for block in blocks.iter().take(packet[1] as usize) {
             let (x1, y1, x2, y2) = (
                 block[2] as usize,
                 block[3] as usize,

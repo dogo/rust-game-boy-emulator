@@ -71,10 +71,10 @@ pub fn is_cgb_only_rom(data: &[u8]) -> bool {
 pub fn get_cart_type_name(cart_type: u8) -> &'static str {
     match cart_type {
         0x00 => "ROM ONLY",
-        0x01 | 0x02 | 0x03 => "MBC1",
+        0x01..=0x03 => "MBC1",
         0x05 | 0x06 => "MBC2",
-        0x0F | 0x10 | 0x11 | 0x12 | 0x13 => "MBC3",
-        0x19 | 0x1A | 0x1B | 0x1C | 0x1D | 0x1E => "MBC5",
+        0x0F..=0x13 => "MBC3",
+        0x19..=0x1E => "MBC5",
         _ => "(desconhecido)",
     }
 }

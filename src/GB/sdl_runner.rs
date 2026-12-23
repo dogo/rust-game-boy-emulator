@@ -201,9 +201,9 @@ fn emulation_thread(
                         .submit_frame(sgb.render(&cpu.bus.ppu.framebuffer));
                 } else if cpu.bus.is_cgb_mode() {
                     let mut rgb = vec![0; GB_WIDTH * GB_HEIGHT * 3];
-                    for (pixel, color) in rgb.chunks_exact_mut(3).zip(&cpu.bus.ppu.cgb_framebuffer)
-                    {
-                        pixel.copy_from_slice(&rgb555_to_rgb888(*color));
+                    let (pixels, _) = rgb.as_chunks_mut::<3>();
+                    for (pixel, &color) in pixels.iter_mut().zip(&cpu.bus.ppu.cgb_framebuffer) {
+                        *pixel = rgb555_to_rgb888(color);
                     }
                     state.frame_buffer.submit_frame(&rgb);
                 } else {
@@ -723,8 +723,10 @@ mod known_regressions {
             let checked = Cell::new(0);
             assert!(wait_until(|| {
                 if let Some(frame) = state.frame_buffer.get_frame() {
-                    let first = &frame[..3];
-                    assert!(frame.chunks_exact(3).all(|pixel| pixel == first));
+                    let (pixels, remainder) = frame.as_chunks::<3>();
+                    assert!(remainder.is_empty());
+                    let first = pixels[0];
+                    assert!(pixels.iter().all(|&pixel| pixel == first));
                     checked.set(checked.get() + 1);
                 }
                 checked.get() >= 3

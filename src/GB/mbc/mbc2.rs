@@ -39,15 +39,13 @@ impl MBC for MBC2 {
         }
     }
     fn write_register(&mut self, address: u16, value: u8) {
-        match address {
-            0x0000..=0x3FFF => {
-                if address & 0x0100 == 0 {
-                    self.ram_enabled = (value & 0x0F) == 0x0A;
-                } else {
-                    self.rom_bank = (value & 0x0F).max(1);
-                }
-            }
-            _ => {}
+        if address > 0x3FFF {
+            return;
+        }
+        if address & 0x0100 == 0 {
+            self.ram_enabled = (value & 0x0F) == 0x0A;
+        } else {
+            self.rom_bank = (value & 0x0F).max(1);
         }
     }
     fn read_ram(&self, address: u16) -> u8 {

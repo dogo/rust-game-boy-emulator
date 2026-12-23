@@ -42,7 +42,13 @@ impl FrameSequencer {
     /// Retorna true se o step atual é um step de clock de length (0, 2, 4, 6)
     /// HARDWARE: o extra clock do length dispara quando o step ATUAL é par (acaba de clockar)
     pub fn is_length_clock_next(&self) -> bool {
-        self.step % 2 == 0
+        self.step.is_multiple_of(2)
+    }
+}
+
+impl Default for FrameSequencer {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -133,6 +139,12 @@ impl Envelope {
         self.period = 0;
         self.timer = 0;
         self.stopped = false;
+    }
+}
+
+impl Default for Envelope {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -227,6 +239,12 @@ impl SweepUnit {
     }
 }
 
+impl Default for SweepUnit {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Length Counter com extra clocking quirk
 #[derive(Debug, Clone)]
 pub struct LengthCounter {
@@ -261,14 +279,12 @@ impl LengthCounter {
         has_trigger: bool,
     ) {
         // HARDWARE QUIRK: extra length clocking
-        if new_enable && !self.enable && is_length_clock_next {
-            if self.counter > 0 {
-                self.counter -= 1;
-                // Se counter chegou a 0 após decremento e há trigger, resetar para máximo-1
-                // HARDWARE PRECISION: no extra length clocking, reseta para 0x3F (63) em vez de 0x40 (64)
-                if self.counter == 0 && has_trigger {
-                    self.counter = self.max_length - 1;
-                }
+        if new_enable && !self.enable && is_length_clock_next && self.counter > 0 {
+            self.counter -= 1;
+            // Se counter chegou a 0 após decremento e há trigger, resetar para máximo-1
+            // HARDWARE PRECISION: no extra length clocking, reseta para 0x3F (63) em vez de 0x40 (64)
+            if self.counter == 0 && has_trigger {
+                self.counter = self.max_length - 1;
             }
         }
         self.enable = new_enable;
@@ -1324,21 +1340,19 @@ impl APU {
     fn trigger_channel3(&mut self, new_length_enable: bool) {
         // DMG quirk: retrigger enquanto tocando corrompe a wave RAM
         // O byte sendo tocado no momento é copiado para wave_ram[0]
-        if !self.is_cgb && self.ch3_enabled {
-            if self.ch3_frequency_timer <= 2 {
-                let byte_index = (((self.ch3_sample_index as usize) + 1) >> 1) & 0x0F;
-                if byte_index < 4 {
-                    self.ch3_wave_ram[0] = self.ch3_wave_ram[byte_index];
-                } else {
-                    let base = byte_index & !0x03;
-                    let block = [
-                        self.ch3_wave_ram[base],
-                        self.ch3_wave_ram[base + 1],
-                        self.ch3_wave_ram[base + 2],
-                        self.ch3_wave_ram[base + 3],
-                    ];
-                    self.ch3_wave_ram[0..4].copy_from_slice(&block);
-                }
+        if !self.is_cgb && self.ch3_enabled && self.ch3_frequency_timer <= 2 {
+            let byte_index = (((self.ch3_sample_index as usize) + 1) >> 1) & 0x0F;
+            if byte_index < 4 {
+                self.ch3_wave_ram[0] = self.ch3_wave_ram[byte_index];
+            } else {
+                let base = byte_index & !0x03;
+                let block = [
+                    self.ch3_wave_ram[base],
+                    self.ch3_wave_ram[base + 1],
+                    self.ch3_wave_ram[base + 2],
+                    self.ch3_wave_ram[base + 3],
+                ];
+                self.ch3_wave_ram[0..4].copy_from_slice(&block);
             }
         }
 
@@ -1658,5 +1672,11 @@ impl APU {
 
         // Canal 4
         self.ch4_envelope.step();
+    }
+}
+
+impl Default for APU {
+    fn default() -> Self {
+        Self::new()
     }
 }

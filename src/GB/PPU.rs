@@ -1045,13 +1045,8 @@ impl PPU {
                 self.wy_trigger = false;
                 self.wy_pos = -1;
             }
-            2 => {}
-            3 => {
-                // A condição de WY vale até o fim do frame, mesmo com a window desligada
-                if self.ly == self.wy {
-                    self.wy_trigger = true;
-                }
-            }
+            // A condição de WY vale até o fim do frame, mesmo com a window desligada
+            3 if self.ly == self.wy => self.wy_trigger = true,
             _ => {}
         }
 
@@ -1146,7 +1141,7 @@ impl PPU {
 
     /// Aplica a corrupção complexa de read durante increment/decrement
     fn apply_read_inc_dec_corruption(&mut self, row: usize) {
-        if row >= 4 && row < 19 {
+        if (4..19).contains(&row) {
             let prev_row = row - 1;
             let prev_prev_row = row - 2;
             let a = self.read_oam_word(prev_prev_row, 0);
@@ -1183,5 +1178,11 @@ impl PPU {
         if let Some(row) = self.oam_bug_row(2) {
             self.apply_read_inc_dec_corruption(row);
         }
+    }
+}
+
+impl Default for PPU {
+    fn default() -> Self {
+        Self::new()
     }
 }

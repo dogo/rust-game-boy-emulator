@@ -284,10 +284,11 @@ impl MBC for MBC3 {
         if let Some(rtc) = rtc {
             self.rtc = rtc;
         }
-        if let Some(timestamp) = saved_ts {
-            if now > timestamp && (self.rtc[4] & 0x40) == 0 {
-                self.add_rtc_seconds((now - timestamp) as u64);
-            }
+        if let Some(timestamp) = saved_ts
+            && now > timestamp
+            && (self.rtc[4] & 0x40) == 0
+        {
+            self.add_rtc_seconds((now - timestamp) as u64);
         }
         self.rtc_last_update = now;
         self.rtc_latch.copy_from_slice(&self.rtc);

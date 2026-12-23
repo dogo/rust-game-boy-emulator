@@ -124,3 +124,9 @@ impl Joypad {
         self.state = new_state;
     }
 }
+
+impl Default for Joypad {
+    fn default() -> Self {
+        Self::new()
+    }
+}

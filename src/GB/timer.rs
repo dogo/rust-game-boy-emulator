@@ -341,3 +341,9 @@ impl Timer {
         self.tma_reg = new_tma;
     }
 }
+
+impl Default for Timer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
