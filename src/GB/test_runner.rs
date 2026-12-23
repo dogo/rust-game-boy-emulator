@@ -100,31 +100,36 @@ impl BlarggMemoryOutput {
     }
 }
 
-fn drain_serial_output(cpu: &mut CPU, serial_output: &mut String) -> bool {
-    if cpu.bus.serial_output_buffer.is_empty() {
-        return false;
-    }
-
-    let bytes: Vec<u8> = cpu.bus.serial_output_buffer.drain(..).collect();
-    for byte in bytes {
+fn drain_serial_output(cpu: &mut CPU, serial_output: &mut String) -> Option<TestResult> {
+    for byte in cpu.bus.serial_output_buffer.drain(..) {
+        // Um prefixo como "Passed" ainda pode fazer parte de um diagnóstico.
+        if matches!(byte, b'\n' | b'\r')
+            && let Some(result) = serial_result(serial_output)
+        {
+            println!("{serial_output}");
+            return Some(result);
+        }
         if (0x20..=0x7E).contains(&byte) || byte == b'\n' || byte == b'\r' {
             serial_output.push(byte as char);
         }
     }
-
-    true
+    None
 }
 
 fn serial_result(serial_output: &str) -> Option<TestResult> {
-    let lower = serial_output.to_lowercase();
-    if lower.contains("passed") || lower.contains("pass") {
-        println!("{serial_output}");
-        Some(TestResult::Passed)
-    } else if lower.contains("failed") || lower.contains("fail") {
-        println!("{serial_output}");
-        Some(TestResult::Failed(1))
-    } else {
-        None
+    let line = serial_output
+        .rsplit(['\r', '\n'])
+        .next()?
+        .trim()
+        .to_ascii_lowercase();
+    match line.as_str() {
+        "passed" | "pass" => Some(TestResult::Passed),
+        "failed" | "fail" => Some(TestResult::Failed(1)),
+        _ => line
+            .strip_prefix("failed #")?
+            .parse::<u8>()
+            .ok()
+            .map(TestResult::Failed),
     }
 }
 
@@ -217,10 +222,8 @@ pub fn run(cpu: &mut CPU) -> TestResult {
                         return result;
                     }
 
-                    if drain_serial_output(cpu, &mut serial_output) {
-                        if let Some(result) = serial_result(&serial_output) {
-                            return result;
-                        }
+                    if let Some(result) = drain_serial_output(cpu, &mut serial_output) {
+                        return result;
                     }
                 }
 
@@ -250,10 +253,8 @@ pub fn run(cpu: &mut CPU) -> TestResult {
         }
 
         // Drena buffer serial (bytes capturados no momento da transferência)
-        if drain_serial_output(cpu, &mut serial_output) {
-            if let Some(result) = serial_result(&serial_output) {
-                return result;
-            }
+        if let Some(result) = drain_serial_output(cpu, &mut serial_output) {
+            return result;
         }
 
         // Verificação final mais intensiva quando se aproxima do limite
@@ -282,10 +283,9 @@ pub fn run(cpu: &mut CPU) -> TestResult {
     if !serial_output.is_empty() {
         println!("Serial: {serial_output}");
 
-        // Se há saída serial, pode ser uma falha não detectada
-        let lower = serial_output.to_lowercase();
-        if lower.contains("fail") || lower.contains("error") || lower.contains("wrong") {
-            return TestResult::Failed(1);
+        // Aceita a última linha sem quebra apenas quando a execução termina.
+        if let Some(result) = serial_result(&serial_output) {
+            return result;
         }
     }
 

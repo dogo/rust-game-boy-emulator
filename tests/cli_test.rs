@@ -186,6 +186,48 @@ fn unknown_cartridge_type_is_rejected() {
     fs::remove_dir(dir).unwrap();
 }
 
+fn headless_result(rom: &[u8], save: Option<&[u8]>) -> i32 {
+    let dir = std::env::temp_dir().join(format!("gb-emu-headless-{:016x}", gb_emu::random_u64()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("game.gb"), rom).unwrap();
+    let path = dir.join("game.sav");
+    if let Some(data) = save {
+        fs::write(&path, data).unwrap();
+    }
+    let output = Command::new(env!("CARGO_BIN_EXE_gb_emu"))
+        .args(["--headless", "game.gb"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(fs::read(path).ok().as_deref(), save);
+    fs::remove_dir_all(dir).unwrap();
+    output.status.code().unwrap()
+}
+
+#[test]
+fn headless_waits_for_a_complete_serial_result() {
+    for (message, expected) in [
+        ("Bypass test\nFailed\n", 1),
+        ("Passed diagnostics\nFailed #2\n", 1),
+        ("Failover\r\nPassed\r\n", 0),
+        ("Passed", 0),
+        ("No errors or failures\n", 2),
+    ] {
+        let mut rom = rom_with_cart_type(0);
+        rom[0x100..0x103].copy_from_slice(&[0xC3, 0x50, 0x01]);
+        for byte in message.bytes() {
+            rom.extend_from_slice(&[
+                0x3E, byte, 0xE0, 0x01, // SB = byte
+                0x3E, 0x81, 0xE0, 0x02, // inicia transferência
+                0xF0, 0x02, 0xCB, 0x7F, 0x20, 0xFA, // espera o bit 7 de SC baixar
+            ]);
+        }
+        rom.extend_from_slice(&[0x18, 0xFE]);
+        rom.resize(0x8000, 0);
+        assert_eq!(headless_result(&rom, None), expected, "{message:?}");
+    }
+}
+
 /// O emulador deve sair com erro ao carregar `save` e deixar o arquivo intacto
 fn assert_save_rejected(rom: Vec<u8>, save: &[u8]) {
     let dir: PathBuf =
