@@ -205,6 +205,17 @@ fn headless_result(rom: &[u8], save: Option<&[u8]>) -> i32 {
 }
 
 #[test]
+fn headless_ignores_previous_blargg_results_in_save() {
+    let mut rom = rom_with_cart_type(0x09); // ROM + RAM + bateria
+    rom.resize(0x8000, 0);
+    rom[0x100..0x102].copy_from_slice(&[0x18, 0xFE]); // laço sem resultado
+    let mut save = vec![0; 0x2000];
+    save[..4].copy_from_slice(&[0, 0xDE, 0xB0, 0x61]);
+    assert_eq!(headless_result(&rom, Some(&save)), 2);
+    assert_eq!(headless_result(&rom, Some(&[0xFF])), 2);
+}
+
+#[test]
 fn headless_waits_for_a_complete_serial_result() {
     for (message, expected) in [
         ("Bypass test\nFailed\n", 1),
@@ -239,7 +250,7 @@ fn assert_save_rejected(rom: Vec<u8>, save: &[u8]) {
     fs::write(&save_path, save).unwrap();
 
     let output = Command::new(env!("CARGO_BIN_EXE_gb_emu"))
-        .arg("--headless")
+        .arg("--trace")
         .arg(&rom_path)
         .current_dir(&dir)
         .output()

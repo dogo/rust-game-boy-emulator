@@ -55,7 +55,6 @@ fn main() {
 
     let headless = args.iter().any(|a| a == "--headless");
     let trace = args.iter().any(|a| a == "--trace");
-    let sav_path = get_sav_path(rom_path);
 
     // Carrega ROM
     let data = fs::read(rom_path).expect("Falha ao ler ROM");
@@ -90,21 +89,9 @@ fn main() {
         cpu.init_post_boot();
     }
 
-    // Carrega save
-    match cpu.bus.load_cart_ram(&sav_path) {
-        Ok(()) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            println!("📂 Nenhum save encontrado, começando novo jogo.");
-        }
-        Err(error) => {
-            eprintln!("⚠️ Erro ao carregar save {sav_path}: {error}");
-            std::process::exit(1);
-        }
-    }
-
     println!("ROM carregada: {} ({} bytes)", rom_path, data.len());
 
-    // Executa
+    // Testes começam com RAM limpa, sem resultados Blargg de uma sessão anterior.
     if headless {
         let result = GB::test_runner::run(&mut cpu);
         match result {
@@ -121,7 +108,21 @@ fn main() {
                 std::process::exit(2);
             }
         }
-    } else if trace {
+    }
+
+    let sav_path = get_sav_path(rom_path);
+    match cpu.bus.load_cart_ram(&sav_path) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            println!("📂 Nenhum save encontrado, começando novo jogo.");
+        }
+        Err(error) => {
+            eprintln!("⚠️ Erro ao carregar save {sav_path}: {error}");
+            std::process::exit(1);
+        }
+    }
+
+    if trace {
         run_trace(&mut cpu, &data);
     } else {
         GB::cartridge::print_info(&data);

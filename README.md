@@ -32,7 +32,7 @@ cargo build --release
 | Option | Effect |
 |--------|--------|
 | *(none)* | Opens a 3× window with audio |
-| `--headless` | Runs without a window as a test runner: exits 0 on pass, 1 on failure, 2 on timeout (Blargg serial/memory and Mooneye protocols) |
+| `--headless` | Runs tests with fresh cartridge RAM and ignores `.sav` files. Exits 0 on pass, 1 on failure, 2 on timeout (Blargg serial/memory and Mooneye protocols) |
 | `--trace` | Prints every executed instruction |
 | `--model <model>` | Hardware to emulate: `dmg0`, `dmg`, `mgb`, `sgb`, `sgb2`, `cgb0`, `cgb`, `agb`. Default: `cgb` for CGB-only ROMs, `dmg` otherwise; CGB-only ROMs refuse non-CGB models. The ROM file name never selects the model |
 
