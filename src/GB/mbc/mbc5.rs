@@ -49,7 +49,11 @@ impl MBC for MBC5 {
             0x3000..=0x3FFF => {
                 self.rom_bank = (self.rom_bank & 0xFF) | (((value & 0x01) as u16) << 8)
             }
-            0x4000..=0x5FFF => self.ram_bank = value & 0x0F,
+            0x4000..=0x5FFF => {
+                // Nos cartuchos com rumble, o bit 3 controla o motor.
+                let rumble = matches!(self.rom.get(0x147), Some(0x1C..=0x1E));
+                self.ram_bank = value & if rumble { 0x07 } else { 0x0F };
+            }
             _ => {}
         }
     }
@@ -57,7 +61,7 @@ impl MBC for MBC5 {
         if !self.ram_enabled {
             return 0xFF;
         }
-        let bank = (self.ram_bank & 0x0F) as usize;
+        let bank = self.ram_bank as usize;
         let idx = bank * 0x2000 + ((address - 0xA000) as usize);
         self.ram.get(idx).copied().unwrap_or(0xFF)
     }
@@ -65,7 +69,7 @@ impl MBC for MBC5 {
         if !self.ram_enabled {
             return;
         }
-        let bank = (self.ram_bank & 0x0F) as usize;
+        let bank = self.ram_bank as usize;
         let idx = bank * 0x2000 + ((address - 0xA000) as usize);
         if idx < self.ram.len() {
             self.ram[idx] = value;

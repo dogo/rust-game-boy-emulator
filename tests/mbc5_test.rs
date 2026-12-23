@@ -1,6 +1,36 @@
 use gb_emu::GB::mbc::{MBC, mbc5::MBC5};
 
 #[test]
+fn rumble_bit_does_not_switch_ram_banks() {
+    for kind in [0x1D, 0x1E] {
+        let mut rom = vec![0; 0x8000];
+        rom[0x147] = kind;
+        let mut mbc = MBC5::new(rom, 32 * 1024);
+        mbc.write_register(0, 0x0A);
+        mbc.write_register(0x4000, 3);
+        mbc.write_ram(0xA000, 0x42);
+        mbc.write_register(0x4000, 0x0B);
+        assert_eq!(mbc.read_ram(0xA000), 0x42);
+        mbc.write_ram(0xA000, 0x23);
+        mbc.write_register(0x4000, 3);
+        assert_eq!(mbc.read_ram(0xA000), 0x23);
+    }
+}
+
+#[test]
+fn non_rumble_uses_all_four_ram_bank_bits() {
+    let mut rom = vec![0; 0x8000];
+    rom[0x147] = 0x1B;
+    let mut mbc = MBC5::new(rom, 128 * 1024);
+    mbc.write_register(0, 0x0A);
+    mbc.write_ram(0xA000, 0x42);
+    mbc.write_register(0x4000, 8);
+    mbc.write_ram(0xA000, 0x23);
+    mbc.write_register(0x4000, 0);
+    assert_eq!(mbc.read_ram(0xA000), 0x42);
+}
+
+#[test]
 fn test_mbc5_rom_banking() {
     let mut rom = vec![0xFF; 512 * 1024];
     rom[0x0147] = 0x19; // MBC5
