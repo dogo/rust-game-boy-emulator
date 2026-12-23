@@ -14,6 +14,9 @@ fi
 commit="$(git -C "$submodule_dir" rev-parse --short=7 HEAD)"
 
 case "$commit" in
+    31510e1)
+        package="mts-20260714-0944-31510e1"
+        ;;
     443f6e1)
         package="mts-20240926-1737-443f6e1"
         ;;
